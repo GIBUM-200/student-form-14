@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>14기 신입생 학생 정보</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- favicon 파일이 없다면 아래 태그를 제거하거나 올바른 경로로 수정하세요. -->
+  <!-- <link rel="icon" href="favicon.ico" type="image/x-icon"> -->
+  <!-- Daum 우편번호 API -->
+  <script src="https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f5f5;
+      margin: 0;
+      padding: 0;
+    }
+    .container {
+      max-width: 600px;
+      margin: 40px auto;
+      background: #fff;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    h1 {
+      text-align: center;
+      color: #333;
+      margin-bottom: 10px;
+    }
+    /* 로고 이미지 */
+    .logo {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .logo img {
+      display: inline-block;
+      max-width: 80%;
+      height: auto;
+    }
+    form div {
+      margin-bottom: 15px;
+      display: flex;
+      flex-direction: column;
+    }
+    form label {
+      font-weight: bold;
+      margin-bottom: 5px;
+      color: #555;
+    }
+    form input[type="text"],
+    form input[type="email"],
+    form textarea,
+    form select {
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 1rem;
+    }
+    form textarea {
+      resize: vertical;
+      min-height: 80px;
+    }
+    form button {
+      padding: 12px;
+      background: #007BFF;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      font-size: 1rem;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    form button:hover {
+      background: #0056b3;
+    }
+    .address-group {
+      display: flex;
+      gap: 10px;
+    }
+    .address-group input {
+      flex: 1;
+    }
+    @media (max-width: 600px) {
+      .address-group {
+        flex-direction: column;
+      }
+    }
+    /* 가족 정보 테이블 스타일 */
+    .family-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 15px;
+    }
+    .family-table th,
+    .family-table td {
+      border: 1px solid #ccc;
+      padding: 8px;
+      text-align: center;
+      vertical-align: middle;
+    }
+    .family-table th {
+      background: #f0f0f0;
+    }
+    .remove-btn {
+      background: #dc3545;
+      border: none;
+      color: #fff;
+      padding: 6px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .remove-btn:hover {
+      background: #c82333;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- ✅ 13기 → 14기로 통일 -->
+    <h1>14기 신입생 학생 정보</h1>
+
+    <!-- 로고 이미지 추가(작년 그대로 유지) -->
+    <div class="logo">
+      <img src="https://sjgl.sjeduhs.kr/upload/sjgl-h/widg/img_a2a8101e-225b-4faa-bb3c-e944cdc1dd751723446824195.png" alt="로고">
+    </div>
+
+    <form id="studentForm">
+      <!-- 학번 -->
+      <div>
+        <label for="studentId">학번 (4자리 숫자)</label>
+        <input type="text" id="studentId" name="studentId" pattern="^\d{4}$" maxlength="4" title="네 자리 숫자만 입력" required>
+      </div>
+
+      <!-- 이름 -->
+      <div>
+        <label for="name">이름</label>
+        <input type="text" id="name" name="name" required>
+      </div>
+
+      <!-- 주소 -->
+      <div>
+        <label>주소</label>
+        <button type="button" onclick="execDaumPostcode()">주소 찾기</button>
+        <div class="address-group">
+          <input type="text" id="address" name="address" placeholder="기본 주소" required>
+          <input type="text" id="detailAddress" name="detailAddress" placeholder="상세주소" required>
+        </div>
+      </div>
+
+      <!-- 이메일 -->
+      <div>
+        <label for="email">이메일 주소 (지메일만)</label>
+        <input type="email" id="email" name="email" pattern=".+@gmail\.com" title="지메일 주소만 입력 가능합니다" required>
+      </div>
+
+      <!-- 생년월일 자동 포맷 (0000-00-00) -->
+      <div>
+        <label for="birthDate">생년월일 (0000-00-00)</label>
+        <input type="text" id="birthDate" name="birthDate" pattern="^\d{4}-\d{2}-\d{2}$"
+               placeholder="0000-00-00" maxlength="10" oninput="formatBirthDate(this)" required>
+      </div>
+
+      <!-- 학생/보호자 핸드폰 번호 -->
+      <div>
+        <label for="studentPhone">학생 핸드폰 번호</label>
+        <input type="text" id="studentPhone" name="studentPhone" oninput="autoHyphen(this)" required>
+      </div>
+
+      <div>
+        <label for="guardianPhone">보호자 핸드폰 번호</label>
+        <input type="text" id="guardianPhone" name="guardianPhone" oninput="autoHyphen(this)" required>
+      </div>
+
+      <div>
+        <label for="guardianRelation">보호자와의 관계</label>
+        <input type="text" id="guardianRelation" name="guardianRelation" required>
+      </div>
+
+      <!-- 가족 정보 (동적 추가, 표 형태) -->
+      <div>
+        <label>가족 정보 (최소 1명, 최대 5명)</label>
+        <table class="family-table">
+          <thead>
+            <tr>
+              <th>관계</th>
+              <th>친밀도(10점 만점)</th>
+              <th>동거여부</th>
+              <th>삭제</th>
+            </tr>
+          </thead>
+          <tbody id="familyTbody"></tbody>
+        </table>
+        <button type="button" id="addFamilyButton">가족 정보 추가</button>
+      </div>
+
+      <!-- 관심 분야 -->
+      <div>
+        <label for="interest">관심 분야(관심 분야가 없을 경우 탐색 중으로 작성해주세요.)</label>
+        <input type="text" id="interest" name="interest" required>
+      </div>
+
+      <!-- 선생님에게 하고 싶은 말 -->
+      <div>
+        <label for="messageTeacher">선생님에게 하고 싶은 말(건강상태나 친구관계 등 담임 선생님이 반드시 알아야 하는 내용 또는 부탁하고 싶은 말을 적어주세요.)</label>
+        <textarea id="messageTeacher" name="messageTeacher" required></textarea>
+      </div>
+
+      <!-- 학기 초 상담하고 싶은 내용 -->
+      <div>
+        <label for="consultation">학기 초 상담하고 싶은 내용</label>
+        <textarea id="consultation" name="consultation" required></textarea>
+      </div>
+
+      <button type="submit">제출</button>
+    </form>
+  </div>
+
+  <script>
+    // ✅ 여기에 새로 배포한 Google Apps Script 웹앱(/exec) URL을 넣으세요
+    const GAS_WEBAPP_EXEC_URL = "https://script.google.com/macros/s/AKfycbwCTIBJv-PSuBFeWbKxzCInreRphZeXiKkiQoi4HzhINzusHCRtRd3EUxr4kvz3CTwRoA/exec";
+
+    // 전화번호 자동 하이픈 처리
+    function autoHyphen(target) {
+      target.value = target.value
+        .replace(/[^0-9]/g, '')
+        .replace(/(\d{3})(\d)/, '$1-$2')
+        .replace(/(\d{3}-\d{4})(\d)/, '$1-$2');
+    }
+
+    // 생년월일 자동 포맷 (0000-00-00)
+    function formatBirthDate(input) {
+      let digits = input.value.replace(/[^0-9]/g, '');
+      if (digits.length > 8) digits = digits.slice(0, 8);
+      if (digits.length >= 5) {
+        digits = digits.slice(0, 4) + '-' + digits.slice(4);
+      }
+      if (digits.length >= 8) {
+        digits = digits.slice(0, 7) + '-' + digits.slice(7);
+      }
+      input.value = digits;
+    }
+
+    // Daum 우편번호 API
+    function execDaumPostcode() {
+      new daum.Postcode({
+        oncomplete: function(data) {
+          document.getElementById("address").value = data.address;
+        }
+      }).open();
+    }
+
+    // 가족 정보 동적 추가 (최대 5행)
+    const familyTbody = document.getElementById("familyTbody");
+    const addFamilyButton = document.getElementById("addFamilyButton");
+
+    addFamilyButton.addEventListener("click", function() {
+      const rowCount = familyTbody.rows.length;
+      if (rowCount >= 5) {
+        alert("최대 5명의 가족 정보만 추가할 수 있습니다.");
+        return;
+      }
+
+      const tr = document.createElement("tr");
+
+      // 1) 관계
+      const tdRel = document.createElement("td");
+      const inputRel = document.createElement("input");
+      inputRel.type = "text";
+      inputRel.name = "family_relationship[]";
+      inputRel.required = true;
+      tdRel.appendChild(inputRel);
+      tr.appendChild(tdRel);
+
+      // 2) 친밀도
+      const tdInt = document.createElement("td");
+      const selectInt = document.createElement("select");
+      selectInt.name = "family_intimacy[]";
+      selectInt.required = true;
+      let defaultOpt = document.createElement("option");
+      defaultOpt.value = "";
+      defaultOpt.textContent = "선택";
+      selectInt.appendChild(defaultOpt);
+      for (let i = 1; i <= 10; i++) {
+        let opt = document.createElement("option");
+        opt.value = i;
+        opt.textContent = i;
+        selectInt.appendChild(opt);
+      }
+      tdInt.appendChild(selectInt);
+      tr.appendChild(tdInt);
+
+      // 3) 동거여부
+      const tdCohab = document.createElement("td");
+      const selectCohab = document.createElement("select");
+      selectCohab.name = "family_cohabitation[]";
+      selectCohab.required = true;
+      let cohabDefault = document.createElement("option");
+      cohabDefault.value = "";
+      cohabDefault.textContent = "선택";
+      selectCohab.appendChild(cohabDefault);
+      let optO = document.createElement("option");
+      optO.value = "O";
+      optO.textContent = "O";
+      selectCohab.appendChild(optO);
+      let optX = document.createElement("option");
+      optX.value = "X";
+      optX.textContent = "X";
+      selectCohab.appendChild(optX);
+      tdCohab.appendChild(selectCohab);
+      tr.appendChild(tdCohab);
+
+      // 삭제 버튼
+      const tdRemove = document.createElement("td");
+      const removeBtn = document.createElement("button");
+      removeBtn.type = "button";
+      removeBtn.className = "remove-btn";
+      removeBtn.textContent = "삭제";
+      removeBtn.addEventListener("click", function() {
+        familyTbody.removeChild(tr);
+      });
+      tdRemove.appendChild(removeBtn);
+      tr.appendChild(tdRemove);
+
+      familyTbody.appendChild(tr);
+    });
+
+    // ✅ (중요) 작년에 있던 "최대 5명 제한" 로직 제거
+    // submissionCount / getSubmissionCount / increaseSubmissionCount 관련 코드 삭제
+
+    // 폼 제출 이벤트 처리
+    document.getElementById("studentForm").addEventListener("submit", function(e) {
+      e.preventDefault();
+
+      // 브라우저 기본 검증 실행
+      if (!this.checkValidity()) {
+        this.reportValidity();
+        return;
+      }
+
+      // 가족 정보 최소 1행 이상 확인
+      if (familyTbody.rows.length < 1) {
+        alert("최소 1명의 가족 정보를 입력해야 합니다.");
+        return;
+      }
+
+      // 각 가족 정보 행의 모든 필드가 입력되었는지 확인
+      const familyRows = familyTbody.querySelectorAll("tr");
+      for (let i = 0; i < familyRows.length; i++) {
+        const rel = familyRows[i].querySelector("input[name='family_relationship[]']").value.trim();
+        const intm = familyRows[i].querySelector("select[name='family_intimacy[]']").value.trim();
+        const cohab = familyRows[i].querySelector("select[name='family_cohabitation[]']").value.trim();
+        if (rel === "" || intm === "" || cohab === "") {
+          alert("가족 정보의 모든 필드를 입력해야 합니다.");
+          return;
+        }
+      }
+
+      const formData = new FormData(this);
+
+      // 기본주소 + 상세주소 결합 (작년 그대로)
+      formData.set("address", formData.get("address") + " " + formData.get("detailAddress"));
+
+      // 가족 정보 수집 (작년 그대로)
+      let family = [];
+      const relationships = formData.getAll("family_relationship[]");
+      const intimacies    = formData.getAll("family_intimacy[]");
+      const cohabitations = formData.getAll("family_cohabitation[]");
+      for (let i = 0; i < relationships.length; i++) {
+        let rel = relationships[i];
+        let intm = intimacies[i];
+        let cohb = cohabitations[i];
+        if (rel || intm || cohb) {
+          family.push({ relationship: rel, intimacy: intm, cohabitation: cohb });
+        }
+      }
+
+      let data = Object.fromEntries(formData.entries());
+      data.family = family;
+
+      fetch(GAS_WEBAPP_EXEC_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(data)
+      })
+      .then(() => {
+        alert("제출 완료!");
+        document.getElementById("studentForm").reset();
+        familyTbody.innerHTML = ""; // 테이블 초기화
+      })
+      .catch(err => {
+        console.error(err);
+        alert("제출 중 오류가 발생했습니다.");
+      });
+    });
+  </script>
+</body>
+</html>
